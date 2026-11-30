@@ -3,58 +3,64 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Habesha Games Lobby</title>
+  <title>Habesha Games</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
     body {
-      background: #0d0e14;
+      background: #0b0d12;
       color: #ffffff;
-      padding: 14px;
+      min-height: 100vh;
     }
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: block; }
+
+    /* --- SCREEN 1: GAMES LOBBY --- */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: #12151e;
+      border-bottom: 1px solid #1e2330;
     }
     .brand {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
     }
     .wallet-box {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
-    .balance {
-      background: #1c1e2a;
-      border: 1px solid #2b2e3d;
-      padding: 6px 12px;
+    .pill {
+      background: #1a1f2e;
+      border: 1px solid #2a3146;
+      padding: 6px 10px;
       border-radius: 8px;
+      font-size: 13px;
       font-weight: bold;
-      font-size: 14px;
     }
-    .plus-btn {
-      background: #1f2333;
+    .icon-btn {
+      background: #1a1f2e;
       color: #fff;
-      border: 1px solid #2f354d;
-      width: 34px;
-      height: 34px;
+      border: 1px solid #2a3146;
+      height: 32px;
+      min-width: 32px;
+      padding: 0 8px;
       border-radius: 8px;
-      font-size: 20px;
+      font-size: 15px;
+      font-weight: bold;
       cursor: pointer;
     }
-    .grid {
+    .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
+      gap: 12px;
+      padding: 14px;
     }
-    .game-card {
-      cursor: pointer;
-      text-align: left;
-    }
+    .game-card { cursor: pointer; }
     .thumb {
       width: 100%;
       aspect-ratio: 1 / 1;
@@ -64,70 +70,313 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 15px;
+      font-size: 14px;
       text-align: center;
-      padding: 8px;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      padding: 6px;
       border: 2px solid rgba(255,255,255,0.08);
     }
-    .ludo { background: linear-gradient(135deg, #f59e0b, #d97706); }
-    .penalty { background: linear-gradient(135deg, #0284c7, #1d4ed8); }
+    .ludo { background: linear-gradient(135deg, #f59e0b, #b45309); }
+    .penalty { background: linear-gradient(135deg, #0284c7, #1e3a8a); }
     .carrom { background: linear-gradient(135deg, #92400e, #451a03); }
-    .poker { background: linear-gradient(135deg, #065f46, #022c22); }
-    .bingo { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
-    .conquer { background: linear-gradient(135deg, #15803d, #052e16); }
-    .crazy8 { background: linear-gradient(135deg, #dc2626, #14532d); }
-    .emoji { font-size: 28px; margin-bottom: 6px; }
+    .poker { background: linear-gradient(135deg, #047857, #064e3b); }
+    .bingo { background: linear-gradient(135deg, #ec4899, #7c3aed); }
+    .conquer { background: linear-gradient(135deg, #15803d, #14532d); }
+    .crazy8 { background: linear-gradient(135deg, #dc2626, #166534); }
+    .emoji { font-size: 26px; margin-bottom: 4px; }
     .meta {
-      margin-top: 6px;
+      margin-top: 5px;
       font-size: 12px;
-      color: #b8bcc8;
+      color: #b8c0d4;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* --- SCREEN 2: BINGO STAKE SELECTOR --- */
+    .bingo-green {
+      background: #0a5c2b;
+      min-height: 100vh;
+      padding: 14px;
+    }
+    .stake-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .bal-card {
+      background: #063d1c;
+      border: 1px solid #167a3e;
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-align: right;
+    }
+    .bal-card small {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: #9be7b8;
+    }
+    .bal-card strong { font-size: 15px; }
+    .stake-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stake-btn {
+      background: #07391b;
+      border: 1px solid #17783d;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .stake-btn h3 { font-size: 18px; color: #ffffff; }
+    .stake-btn p { font-size: 13px; color: #8ce3ae; margin-top: 3px; }
+    .stake-btn span { font-size: 20px; color: #8ce3ae; }
+
+    /* --- SCREEN 3: CARD PICKER & LIVE BINGO BOARD --- */
+    .subbar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      padding: 8px;
+      background: #07391b;
+      border-bottom: 1px solid #167a3e;
+      font-size: 11px;
+      text-align: center;
+    }
+    .sub-item {
+      background: #0a5227;
+      padding: 6px 2px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      padding: 8px 12px;
+      background: #07391b;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      max-height: 270px;
+      overflow-y: auto;
+      background: #07391b;
+      padding: 6px;
+      border-radius: 10px;
+    }
+    .num-cell {
+      background: #0b4f26;
+      border: 1px solid #19783e;
+      border-radius: 5px;
+      padding: 6px 0;
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .num-cell.selected {
+      background: #f59e0b;
+      color: #000;
+      border-color: #fde68a;
+    }
+    .bottom-panel {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .preview-box {
+      background: #07391b;
+      border: 1px dashed #259150;
+      border-radius: 12px;
+      padding: 8px;
+      min-height: 155px;
+    }
+    .bingo-mini {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 11px;
+      text-align: center;
+    }
+    .bingo-mini th, .bingo-mini td {
+      border: 1px solid #1f7a43;
+      padding: 3px;
+    }
+    .bingo-mini td.marked {
+      background: #22c55e;
+      color: #052e16;
+      font-weight: bold;
+    }
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .action-btn {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .start-btn {
+      background: #063d1c;
+      color: #ffffff;
+      border: 2px solid #22c55e;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .start-btn.ready {
+      background: #22c55e;
+      color: #052e16;
     }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">HABESHA GAMES</div>
-    <div class="wallet-box">
-      <div class="balance" id="bal">0 ETB</div>
-      <button class="plus-btn" onclick="selectGame('deposit')">+</button>
+
+  <!-- SCREEN 1: GAMES LOBBY -->
+  <div id="screen-lobby" class="screen active">
+    <div class="topbar">
+      <div class="brand">HABESHA GAMES</div>
+      <div class="wallet-box">
+        <div class="pill" id="lobby-bal">0 ETB</div>
+        <button class="icon-btn" onclick="goDeposit()">+</button>
+        <button class="icon-btn" onclick="location.reload()">↻</button>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="game-card" onclick="sendOrInfo('game_ludo')">
+        <div class="thumb ludo"><div class="emoji">🎲</div>LUDO</div>
+        <div class="meta"><span>👤 10</span><span>Ludo</span></div>
+      </div>
+
+      <div class="game-card" onclick="sendOrInfo('game_penalty')">
+        <div class="thumb penalty"><div class="emoji">⚽</div>PENALTY</div>
+        <div class="meta"><span>👤 2.6k</span><span>Penalty</span></div>
+      </div>
+
+      <div class="game-card" onclick="sendOrInfo('game_carrom')">
+        <div class="thumb carrom"><div class="emoji">🎱</div>CARROM</div>
+        <div class="meta"><span>👤 25.9k</span><span>Carrom</span></div>
+      </div>
+
+      <div class="game-card" onclick="sendOrInfo('game_poker')">
+        <div class="thumb poker"><div class="emoji">🃏</div>POKER</div>
+        <div class="meta"><span>👤 4</span><span>Poker</span></div>
+      </div>
+
+      <div class="game-card" onclick="openBingoStakes()">
+        <div class="thumb bingo"><div class="emoji">🔴</div>BINGO</div>
+        <div class="meta"><span>👤 4</span><span>Bingo</span></div>
+      </div>
+
+      <div class="game-card" onclick="sendOrInfo('game_conquer')">
+        <div class="thumb conquer"><div class="emoji">♟️</div>CONQUER</div>
+        <div class="meta"><span>👤 30</span><span>Conquer</span></div>
+      </div>
+
+      <div class="game-card" onclick="sendOrInfo('game_crazy8')">
+        <div class="thumb crazy8"><div class="emoji">🃏</div>CRAZY 8</div>
+        <div class="meta"><span>👤 3</span><span>Crazy 8</span></div>
+      </div>
     </div>
   </div>
 
-  <div class="grid">
-    <div class="game-card" onclick="selectGame('game_ludo')">
-      <div class="thumb ludo"><div class="emoji">🎲</div>LUDO</div>
-      <div class="meta">Ludo</div>
-    </div>
+  <!-- SCREEN 2: BINGO STAKE SELECTION -->
+  <div id="screen-stakes" class="screen">
+    <div class="bingo-green">
+      <div class="stake-top">
+        <button class="icon-btn" onclick="showScreen('screen-lobby')">← Lobby</button>
+        <div class="bal-card">
+          <small>BALANCE</small>
+          <strong id="stake-bal">0 ETB</strong>
+        </div>
+      </div>
 
-    <div class="game-card" onclick="selectGame('game_penalty')">
-      <div class="thumb penalty"><div class="emoji">⚽</div>PENALTY</div>
-      <div class="meta">Penalty</div>
+      <div class="stake-list">
+        <div class="stake-btn" onclick="selectStake(10)">
+          <div><h3>Bingo 10</h3><p>Win: 18 ETB</p></div>
+          <span>&gt;</span>
+        </div>
+        <div class="stake-btn" onclick="selectStake(20)">
+          <div><h3>Bingo 20</h3><p>Win: 36 ETB</p></div>
+          <span>&gt;</span>
+        </div>
+        <div class="stake-btn" onclick="selectStake(50)">
+          <div><h3>Bingo 50</h3><p>Win: 90 ETB</p></div>
+          <span>&gt;</span>
+        </div>
+        <div class="stake-btn" onclick="selectStake(100)">
+          <div><h3>Bingo 100</h3><p>Win: 180 ETB</p></div>
+          <span>&gt;</span>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <div class="game-card" onclick="selectGame('game_carrom')">
-      <div class="thumb carrom"><div class="emoji">🎱</div>CARROM</div>
-      <div class="meta">Carrom</div>
-    </div>
+  <!-- SCREEN 3: 1-150 CARD PICKER & LIVE GAME -->
+  <div id="screen-bingo-board" class="screen">
+    <div class="bingo-green">
+      <div class="subbar">
+        <div class="sub-item" onclick="showScreen('screen-stakes')">← Back</div>
+        <div class="sub-item" id="board-bal">0</div>
+        <div class="sub-item" id="board-stake">10</div>
+        <div class="sub-item">0 🎁</div>
+        <div class="sub-item" id="board-status">wait...</div>
+        <div class="sub-item" onclick="alert('በዚህ ዙር የተመረጡ ካርዶች: ' + (selectedCard ? '#' + selectedCard : 'የለም'))">History</div>
+        <div class="sub-item" onclick="resetBoardState()">Refresh</div>
+      </div>
 
-    <div class="game-card" onclick="selectGame('game_poker')">
-      <div class="thumb poker"><div class="emoji">🃏</div>POKER</div>
-      <div class="meta">Poker</div>
-    </div>
+      <div class="status-strip">
+        <span id="called-banner">የተጠራ ቁጥር: -</span>
+        <span id="win-banner">0 ETB</span>
+      </div>
 
-    <div class="game-card" onclick="selectGame('game_bingo')">
-      <div class="thumb bingo"><div class="emoji">🔴</div>BINGO</div>
-      <div class="meta">Bingo</div>
-    </div>
+      <div class="cards-grid" id="cards-grid"></div>
 
-    <div class="game-card" onclick="selectGame('game_conquer')">
-      <div class="thumb conquer"><div class="emoji">♟️</div>CONQUER</div>
-      <div class="meta">Conquer</div>
-    </div>
+      <div class="bottom-panel">
+        <div class="preview-box" id="card-preview">
+          <div style="font-size:12px; color:#a7f3d0; text-align:center; margin-top:48px;">
+            Select a card to preview
+          </div>
+        </div>
 
-    <div class="game-card" onclick="selectGame('game_crazy8')">
-      <div class="thumb crazy8"><div class="emoji">🃏</div>CRAZY 8</div>
-      <div class="meta">Crazy 8</div>
+        <div class="controls-col">
+          <div>
+            <div style="font-size:11px; text-align:center; margin-bottom:6px; color:#bbf7d0;">
+              RANDOM PICK
+            </div>
+            <div class="pick-row">
+              <button class="action-btn" onclick="randomPick()">x1</button>
+              <button class="action-btn" onclick="randomPick()">x2</button>
+            </div>
+          </div>
+          <button class="start-btn" id="start-btn" onclick="startBingoGame()">▶ START!</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -139,19 +388,193 @@
     }
 
     const params = new URLSearchParams(window.location.search);
-    const balParam = params.get("bal");
-    if (balParam !== null && !isNaN(parseFloat(balParam))) {
-      document.getElementById("bal").textContent = `${parseFloat(balParam).toFixed(2)} ETB`;
+    const initialBal = parseFloat(params.get("bal") || "0");
+    let currentBal = isNaN(initialBal) ? 0 : initialBal;
+    let currentStake = 10;
+    let selectedCard = null;
+    let currentCardMatrix = null;
+    let markedSet = new Set(["FREE"]);
+    let callInterval = null;
+    let remainingPool = [];
+
+    function refreshBalances() {
+      const label = `${currentBal.toFixed(0)} ETB`;
+      document.getElementById("lobby-bal").textContent = label;
+      document.getElementById("stake-bal").textContent = label;
+      document.getElementById("board-bal").textContent = currentBal.toFixed(0);
     }
 
-    function selectGame(actionName) {
-      const payload = JSON.stringify({ action: actionName });
-      if (tg && typeof tg.sendData === "function") {
-        tg.sendData(payload);
-      } else {
-        alert("Action: " + actionName);
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      refreshBalances();
+    }
+
+    function openBingoStakes() {
+      showScreen("screen-stakes");
+    }
+
+    function selectStake(amount) {
+      currentStake = amount;
+      document.getElementById("board-stake").textContent = amount;
+      document.getElementById("win-banner").textContent = `Win: ${(amount * 1.8).toFixed(0)} ETB`;
+      resetBoardState();
+      showScreen("screen-bingo-board");
+    }
+
+    function buildCardMatrix(cardNumber) {
+      const ranges = [
+        [1, 15],
+        [16, 30],
+        [31, 45],
+        [46, 60],
+        [61, 75]
+      ];
+      let seed = cardNumber * 97 + currentStake * 13;
+      function nextRand() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      }
+      const cols = ranges.map(([min, max]) => {
+        const pool = [];
+        for (let n = min; n <= max; n++) pool.push(n);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(nextRand() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return pool.slice(0, 5);
+      });
+      cols[2][2] = "FREE";
+
+      const rows = [];
+      for (let r = 0; r < 5; r++) {
+        rows.push([cols[0][r], cols[1][r], cols[2][r], cols[3][r], cols[4][r]]);
+      }
+      return rows;
+    }
+
+    function renderPreview() {
+      const box = document.getElementById("card-preview");
+      if (!selectedCard || !currentCardMatrix) {
+        box.innerHTML = `<div style="font-size:12px; color:#a7f3d0; text-align:center; margin-top:48px;">Select a card to preview</div>`;
+        return;
+      }
+      const headers = ["B", "I", "N", "G", "O"];
+      let html = `<div style="font-size:12px; font-weight:bold; color:#fde68a;">Card #${selectedCard}</div>`;
+      html += `<table class="bingo-mini"><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
+      for (const row of currentCardMatrix) {
+        html += "<tr>" + row.map(cell => {
+          const isMarked = cell === "FREE" || markedSet.has(cell);
+          return `<td class="${isMarked ? "marked" : ""}">${cell === "FREE" ? "★" : cell}</td>`;
+        }).join("") + "</tr>";
+      }
+      html += "</tbody></table>";
+      box.innerHTML = html;
+    }
+
+    function pickCard(num) {
+      selectedCard = num;
+      currentCardMatrix = buildCardMatrix(num);
+      markedSet = new Set(["FREE"]);
+      document.querySelectorAll(".num-cell").forEach(el => {
+        el.classList.toggle("selected", Number(el.dataset.num) === num);
+      });
+      const startBtn = document.getElementById("start-btn");
+      startBtn.classList.add("ready");
+      renderPreview();
+    }
+
+    function randomPick() {
+      const randNum = Math.floor(Math.random() * 150) + 1;
+      pickCard(randNum);
+    }
+
+    function checkBingoWin() {
+      if (!currentCardMatrix) return false;
+      const hit = v => v === "FREE" || markedSet.has(v);
+      for (let i = 0; i < 5; i++) {
+        if (currentCardMatrix[i].every(hit)) return true;
+        if ([0,1,2,3,4].every(r => hit(currentCardMatrix[r][i]))) return true;
+      }
+      if ([0,1,2,3,4].every(i => hit(currentCardMatrix[i][i]))) return true;
+      if ([0,1,2,3,4].every(i => hit(currentCardMatrix[i][4 - i]))) return true;
+      return false;
+    }
+
+    function startBingoGame() {
+      if (!selectedCard) {
+        alert("መጀመሪያ ከ 1-150 አንድ ካርድ ይምረጡ ወይም Random Pick ይጫኑ!");
+        return;
+      }
+      if (callInterval) clearInterval(callInterval);
+      remainingPool = Array.from({ length: 75 }, (_, i) => i + 1);
+      markedSet = new Set(["FREE"]);
+      document.getElementById("board-status").textContent = "Playing";
+
+      callInterval = setInterval(() => {
+        if (!remainingPool.length) {
+          clearInterval(callInterval);
+          return;
+        }
+        const idx = Math.floor(Math.random() * remainingPool.length);
+        const ball = remainingPool.splice(idx, 1)[0];
+        const letter = ball <= 15 ? "B" : ball <= 30 ? "I" : ball <= 45 ? "N" : ball <= 60 ? "G" : "O";
+        document.getElementById("called-banner").textContent = `የተጠራ ቁጥር: ${letter}-${ball}`;
+
+        if (currentCardMatrix && currentCardMatrix.some(r => r.includes(ball))) {
+          markedSet.add(ball);
+        }
+        renderPreview();
+
+        if (checkBingoWin()) {
+          clearInterval(callInterval);
+          const winAmt = (currentStake * 1.8).toFixed(0);
+          document.getElementById("board-status").textContent = "BINGO!";
+          alert(`🏆 BINGO! ካርድ #${selectedCard} አሸንፏል! (${winAmt} ETB)`);
+        }
+      }, 1500);
+    }
+
+    function resetBoardState() {
+      if (callInterval) clearInterval(callInterval);
+      selectedCard = null;
+      currentCardMatrix = null;
+      markedSet = new Set(["FREE"]);
+      document.getElementById("board-status").textContent = "wait...";
+      document.getElementById("called-banner").textContent = "የተጠራ ቁጥር: -";
+      document.getElementById("start-btn").classList.remove("ready");
+      renderPreview();
+
+      const grid = document.getElementById("cards-grid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 150; i++) {
+        const div = document.createElement("div");
+        div.className = "num-cell";
+        div.dataset.num = i;
+        div.textContent = i;
+        div.onclick = () => pickCard(i);
+        grid.appendChild(div);
       }
     }
+
+    function goDeposit() {
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify({ action: "deposit" }));
+      } else {
+        alert("Deposit በቦቱ ውስጥ ይከፈታል።");
+      }
+    }
+
+    function sendOrInfo(actionName) {
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify({ action: actionName }));
+      } else {
+        alert("Selected: " + actionName);
+      }
+    }
+
+    refreshBalances();
+    resetBoardState();
   </script>
 </body>
 </html>
