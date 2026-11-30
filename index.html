@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habesha Games Lobby</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body {
+      background: #0d0e14;
+      color: #ffffff;
+      padding: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .wallet-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .balance {
+      background: #1c1e2a;
+      border: 1px solid #2b2e3d;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .plus-btn {
+      background: #1f2333;
+      color: #fff;
+      border: 1px solid #2f354d;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .game-card {
+      cursor: pointer;
+      text-align: left;
+    }
+    .thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      text-align: center;
+      padding: 8px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      border: 2px solid rgba(255,255,255,0.08);
+    }
+    .ludo { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .penalty { background: linear-gradient(135deg, #0284c7, #1d4ed8); }
+    .carrom { background: linear-gradient(135deg, #92400e, #451a03); }
+    .poker { background: linear-gradient(135deg, #065f46, #022c22); }
+    .bingo { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+    .conquer { background: linear-gradient(135deg, #15803d, #052e16); }
+    .crazy8 { background: linear-gradient(135deg, #dc2626, #14532d); }
+    .emoji { font-size: 28px; margin-bottom: 6px; }
+    .meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #b8bcc8;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">HABESHA GAMES</div>
+    <div class="wallet-box">
+      <div class="balance" id="bal">0 ETB</div>
+      <button class="plus-btn" onclick="selectGame('deposit')">+</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="game-card" onclick="selectGame('game_ludo')">
+      <div class="thumb ludo"><div class="emoji">🎲</div>LUDO</div>
+      <div class="meta">Ludo</div>
+    </div>
+
+    <div class="game-card" onclick="selectGame('game_penalty')">
+      <div class="thumb penalty"><div class="emoji">⚽</div>PENALTY</div>
+      <div class="meta">Penalty</div>
+    </div>
+
+    <div class="game-card" onclick="selectGame('game_carrom')">
+      <div class="thumb carrom"><div class="emoji">🎱</div>CARROM</div>
+      <div class="meta">Carrom</div>
+    </div>
+
+    <div class="game-card" onclick="selectGame('game_poker')">
+      <div class="thumb poker"><div class="emoji">🃏</div>POKER</div>
+      <div class="meta">Poker</div>
+    </div>
+
+    <div class="game-card" onclick="selectGame('game_bingo')">
+      <div class="thumb bingo"><div class="emoji">🔴</div>BINGO</div>
+      <div class="meta">Bingo</div>
+    </div>
+
+    <div class="game-card" onclick="selectGame('game_conquer')">
+      <div
