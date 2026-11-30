@@ -121,4 +121,37 @@
     </div>
 
     <div class="game-card" onclick="selectGame('game_conquer')">
-      <div
+      <div class="thumb conquer"><div class="emoji">♟️</div>CONQUER</div>
+      <div class="meta">Conquer</div>
+    </div>
+
+    <div class="game-card" onclick="selectGame('game_crazy8')">
+      <div class="thumb crazy8"><div class="emoji">🃏</div>CRAZY 8</div>
+      <div class="meta">Crazy 8</div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const balParam = params.get("bal");
+    if (balParam !== null && !isNaN(parseFloat(balParam))) {
+      document.getElementById("bal").textContent = `${parseFloat(balParam).toFixed(2)} ETB`;
+    }
+
+    function selectGame(actionName) {
+      const payload = JSON.stringify({ action: actionName });
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(payload);
+      } else {
+        alert("Action: " + actionName);
+      }
+    }
+  </script>
+</body>
+</html>
