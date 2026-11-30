@@ -230,7 +230,7 @@
       font-size: 18px;
       font-weight: bold;
       color: #dcfce7;
-      cursor: pointer;
+      user-select: none;
     }
     .recent-balls {
       display: flex;
@@ -468,7 +468,7 @@
       cursor: pointer;
     }
 
-    /* Winner Modal */
+    /* Winner Modal (Green) */
     .win-modal {
       display: none;
       position: fixed;
@@ -483,38 +483,41 @@
     .win-card-box {
       width: 100%;
       max-width: 340px;
-      background: #dc2626;
+      background: linear-gradient(160deg, #16a34a, #065f46);
+      border: 2px solid #4ade80;
       border-radius: 18px;
       padding: 18px;
       text-align: center;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
     }
-    .win-card-box h2 { font-size: 20px; margin: 6px 0 4px; }
-    .win-card-box .amt { font-size: 24px; font-weight: 900; margin-bottom: 4px; }
-    .win-card-box small { display: block; opacity: 0.9; margin-bottom: 12px; }
+    .win-card-box h2 { font-size: 20px; margin: 6px 0 4px; color: #ffffff; }
+    .win-card-box .amt { font-size: 24px; font-weight: 900; margin-bottom: 4px; color: #bbf7d0; }
+    .win-card-box small { display: block; color: #dcfce7; opacity: 0.95; margin-bottom: 12px; }
     .win-inner-card {
-      background: rgba(0,0,0,0.22);
+      background: rgba(4, 40, 18, 0.55);
+      border: 1px solid #34d399;
       border-radius: 12px;
       padding: 10px;
       margin-bottom: 14px;
     }
     .win-inner-card td {
-      background: rgba(255,255,255,0.12) !important;
-      color: #fff !important;
+      background: rgba(16, 185, 129, 0.22) !important;
+      color: #ecfdf5 !important;
     }
     .win-inner-card td.win-hit {
-      background: #ef4444 !important;
-      border: 1px solid #fecaca;
+      background: #22c55e !important;
+      color: #052e16 !important;
+      border: 1px solid #bbf7d0;
     }
     .play-again-btn {
       width: 100%;
-      background: #ef4444;
-      color: #fff;
-      border: 1px solid #fca5a5;
+      background: #10b981;
+      color: #052e16;
+      border: 1px solid #6ee7b7;
       border-radius: 10px;
       padding: 12px;
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 900;
       cursor: pointer;
     }
   </style>
@@ -660,7 +663,7 @@
         <div class="board-75" id="board-75-grid"></div>
 
         <div class="call-stage">
-          <div class="timer-box" id="timer-display" onclick="callNextBall()" title="Tap to call now">0:45</div>
+          <div class="timer-box" id="timer-display">0:45</div>
           <div class="recent-balls" id="recent-balls"></div>
           <div class="main-ball" id="current-ball-box" onclick="callNextBall()" title="Tap to call next number">
             <small id="current-ball-col">-</small>
@@ -678,10 +681,12 @@
         <div class="cards-showcase" id="live-cards-showcase"></div>
 
         <div class="live-bottom-panel">
-          <div class="random-pick-label">🔀 RANDOM PICK</div>
-          <div class="blue-pick-row">
-            <button class="btn-blue" onclick="liveRandomPick(1)">x1</button>
-            <button class="btn-blue" onclick="liveRandomPick(2)">x2</button>
+          <div id="live-random-pick-box">
+            <div class="random-pick-label">🔀 RANDOM PICK</div>
+            <div class="blue-pick-row">
+              <button class="btn-blue" onclick="liveRandomPick(1)">x1</button>
+              <button class="btn-blue" onclick="liveRandomPick(2)">x2</button>
+            </div>
           </div>
           <div class="live-action-row">
             <button class="btn-check-all" id="check-all-btn" onclick="checkAllCardsAction()">Check All (1/5)</button>
@@ -695,7 +700,7 @@
   <!-- WINNER MODAL -->
   <div class="win-modal" id="win-modal">
     <div class="win-card-box">
-      <div style="font-size:28px;">😢</div>
+      <div style="font-size:28px;">🏆</div>
       <h2 id="win-player-label">@Player</h2>
       <div class="amt" id="win-amount-label">18 ETB paid</div>
       <small id="win-detail-label">1 winning card · Call 12</small>
@@ -865,367 +870,3 @@
     }
 
     function toggleCardSelection(num) {
-      if (isLive) return;
-      if (selectedCards.includes(num)) {
-        selectedCards = selectedCards.filter(c => c !== num);
-      } else {
-        if (!addSingleCardIfAllowed(num, false)) {
-          alert("በአንድ ዙር እስከ 3 ካርዶች ብቻ መያዝ ይቻላል!");
-          return;
-        }
-      }
-      refreshTopHud();
-      updatePreGameUI();
-    }
-
-    function pickRandomCards(count) {
-      if (isLive) return;
-      const availableSlots = MAX_CARDS - selectedCards.length;
-      if (availableSlots <= 0) {
-        alert("ቀድሞ 3 ካርዶች መርጠዋል!");
-        return;
-      }
-      const toAdd = Math.min(count, availableSlots);
-      let added = 0;
-      let guard = 0;
-      while (added < toAdd && guard < 500) {
-        guard += 1;
-        const r = Math.floor(Math.random() * 150) + 1;
-        if (!selectedCards.includes(r)) {
-          addSingleCardIfAllowed(r, false);
-          added += 1;
-        }
-      }
-      refreshTopHud();
-      updatePreGameUI();
-    }
-
-    function liveRandomPick(count) {
-      const slotsLeft = MAX_CARDS - selectedCards.length;
-      if (slotsLeft <= 0) {
-        alert("ቀድሞ 3 ካርዶች ይዘዋል!");
-        return;
-      }
-      const toAdd = Math.min(count, slotsLeft);
-      let added = 0;
-      let guard = 0;
-      while (added < toAdd && guard < 500) {
-        guard += 1;
-        const r = Math.floor(Math.random() * 150) + 1;
-        if (!selectedCards.includes(r)) {
-          addSingleCardIfAllowed(r, true);
-          added += 1;
-        }
-      }
-      playTone(580, 90, "sine");
-      refreshTopHud();
-      renderLiveCards();
-    }
-
-    function createBingoTableHTML(cardNum, winLineSet = null) {
-      const mat = cardMatrices[cardNum] || buildMatrix(cardNum);
-      const marked = markedByCard[cardNum] || new Set(["FREE"]);
-      const letters = ["B", "I", "N", "G", "O"];
-      let html = `<div class="bingo-head-row">${letters.map(l => `<div class="b-letter">${l}</div>`).join("")}</div>`;
-      html += `<table class="bingo-table"><tbody>`;
-      for (let r = 0; r < 5; r++) {
-        html += "<tr>";
-        for (let c = 0; c < 5; c++) {
-          const val = mat[r][c];
-          const isMarked = val === "FREE" || marked.has(val);
-          const isWinCell = winLineSet && winLineSet.has(`${r},${c}`);
-          const cls = [isMarked ? "marked" : "", isWinCell ? "win-hit" : ""].filter(Boolean).join(" ");
-          html += `<td class="${cls}">${val === "FREE" ? "*" : val}</td>`;
-        }
-        html += "</tr>";
-      }
-      html += `</tbody></table><div class="card-caption">Card #${cardNum}</div>`;
-      return html;
-    }
-
-    function updatePreGameUI() {
-      render150Grid();
-      const summary = document.getElementById("picked-summary");
-      const startBtn = document.getElementById("start-game-btn");
-      const box = document.getElementById("pre-preview-box");
-
-      if (!selectedCards.length) {
-        summary.textContent = `ካርዶች (0/${MAX_CARDS}): የለም`;
-        startBtn.classList.remove("ready");
-        box.innerHTML = `<div style="font-size:12px; color:#a7f3d0; text-align:center; margin-top:55px;">Select 1 to 3 cards to preview</div>`;
-        return;
-      }
-
-      summary.textContent = `ካርዶች (${selectedCards.length}/${MAX_CARDS}): ` + selectedCards.map(c => `#${c}`).join(", ");
-      startBtn.classList.add("ready");
-      const lastCard = selectedCards[selectedCards.length - 1];
-      box.innerHTML = createBingoTableHTML(lastCard);
-    }
-
-    function render75Board() {
-      const grid = document.getElementById("board-75-grid");
-      grid.innerHTML = "";
-      for (let n = 1; n <= 75; n++) {
-        const cell = document.createElement("div");
-        cell.className = "b75-cell" + (calledNumbers.includes(n) ? " called" : "");
-        cell.textContent = n;
-        grid.appendChild(cell);
-      }
-    }
-
-    function getColLetter(num) {
-      if (num <= 15) return "B";
-      if (num <= 30) return "I";
-      if (num <= 45) return "N";
-      if (num <= 60) return "G";
-      return "O";
-    }
-
-    function renderCallStage() {
-      const timerEl = document.getElementById("timer-display");
-      timerEl.textContent = isLive ? "LIVE" : `0:${String(countdownSec).padStart(2, "0")}`;
-
-      const last = calledNumbers[calledNumbers.length - 1];
-      if (!last) {
-        document.getElementById("current-ball-col").textContent = "-";
-        document.getElementById("current-ball-num").textContent = "--";
-      } else {
-        document.getElementById("current-ball-col").textContent = getColLetter(last);
-        document.getElementById("current-ball-num").textContent = last;
-      }
-
-      const prevList = calledNumbers.slice(Math.max(0, calledNumbers.length - 4), Math.max(0, calledNumbers.length - 1));
-      const recentBox = document.getElementById("recent-balls");
-      recentBox.innerHTML = prevList.map(n => `<div class="mini-ball"><span>${getColLetter(n)}</span><span>${n}</span></div>`).join("");
-    }
-
-    function renderLiveCards() {
-      const showcase = document.getElementById("live-cards-showcase");
-      showcase.innerHTML = selectedCards.map(c => `<div class="single-card-panel">${createBingoTableHTML(c)}</div>`).join("");
-    }
-
-    function getWinningLineCells(cardNum) {
-      const mat = cardMatrices[cardNum];
-      const marked = markedByCard[cardNum] || new Set(["FREE"]);
-      const hit = (r, c) => mat[r][c] === "FREE" || marked.has(mat[r][c]);
-
-      for (let r = 0; r < 5; r++) {
-        if ([0,1,2,3,4].every(c => hit(r, c))) {
-          return new Set([0,1,2,3,4].map(c => `${r},${c}`));
-        }
-      }
-      for (let c = 0; c < 5; c++) {
-        if ([0,1,2,3,4].every(r => hit(r, c))) {
-          return new Set([0,1,2,3,4].map(r => `${r},${c}`));
-        }
-      }
-      if ([0,1,2,3,4].every(i => hit(i, i))) {
-        return new Set([0,1,2,3,4].map(i => `${i},${i}`));
-      }
-      if ([0,1,2,3,4].every(i => hit(i, 4 - i))) {
-        return new Set([0,1,2,3,4].map(i => `${i},${4 - i}`));
-      }
-      return null;
-    }
-
-    function callNextBall() {
-      if (!isLive) return;
-      if (!pool75.length) {
-        stopLiveTimers();
-        return;
-      }
-      const idx = Math.floor(Math.random() * pool75.length);
-      const ball = pool75.splice(idx, 1)[0];
-      calledNumbers.push(ball);
-      playBallSound(ball);
-
-      for (const cNum of selectedCards) {
-        const mat = cardMatrices[cNum];
-        if (mat.some(row => row.includes(ball))) {
-          markedByCard[cNum].add(ball);
-        }
-      }
-
-      refreshTopHud();
-      render75Board();
-      renderCallStage();
-      renderLiveCards();
-
-      if (autoWinEnabled) {
-        for (const cNum of selectedCards) {
-          const winCells = getWinningLineCells(cNum);
-          if (winCells) {
-            triggerWinnerModal(cNum, winCells);
-            break;
-          }
-        }
-      }
-    }
-
-    function launchActualGame() {
-      if (countdownTimer) {
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-      }
-      isLive = true;
-      pool75 = Array.from({ length: 75 }, (_, i) => i + 1);
-      calledNumbers = [];
-      for (const cNum of selectedCards) {
-        markedByCard[cNum] = new Set(["FREE"]);
-      }
-
-      document.getElementById("pre-status").textContent = "Playing";
-      refreshTopHud();
-      render75Board();
-      renderCallStage();
-      renderLiveCards();
-
-      callNextBall();
-      drawTimer = setInterval(() => {
-        if (!isLive) return;
-        callNextBall();
-      }, AUTO_DRAW_INTERVAL_MS);
-    }
-
-    function begin45SecCountdown() {
-      stopLiveTimers();
-      countdownSec = PRE_GAME_COUNTDOWN_SEC;
-      isLive = false;
-      calledNumbers = [];
-      for (const cNum of selectedCards) {
-        markedByCard[cNum] = new Set(["FREE"]);
-      }
-
-      document.getElementById("pre-game-view").style.display = "none";
-      document.getElementById("live-game-view").style.display = "block";
-      document.getElementById("pre-status").textContent = "45s Wait...";
-
-      refreshTopHud();
-      render75Board();
-      renderCallStage();
-      renderLiveCards();
-
-      countdownTimer = setInterval(() => {
-        countdownSec -= 1;
-        if (countdownSec <= 0) {
-          launchActualGame();
-        } else {
-          renderCallStage();
-        }
-      }, 1000);
-    }
-
-    function startLiveGame() {
-      if (!selectedCards.length) {
-        alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ)!");
-        return;
-      }
-      begin45SecCountdown();
-    }
-
-    function toggleAutoWin() {
-      autoWinEnabled = !autoWinEnabled;
-      const pill = document.getElementById("autowin-toggle");
-      const tag = document.getElementById("autowin-state");
-      pill.classList.toggle("off", !autoWinEnabled);
-      tag.textContent = autoWinEnabled ? "ON" : "OFF";
-    }
-
-    function checkAllCardsAction() {
-      checkAllStep = (checkAllStep % 5) + 1;
-      document.getElementById("check-all-btn").textContent = `Check All (${checkAllStep}/5)`;
-      const summary = selectedCards.map(cNum => {
-        const winCells = getWinningLineCells(cNum);
-        const marked = markedByCard[cNum] || new Set(["FREE"]);
-        return `Card #${cNum}: ${marked.size - 1} marked${winCells ? " · READY!" : ""}`;
-      }).join("\n");
-      alert(summary || "ካርድ የለም");
-    }
-
-    function claimBingoAction() {
-      for (const cNum of selectedCards) {
-        const winCells = getWinningLineCells(cNum);
-        if (winCells) {
-          triggerWinnerModal(cNum, winCells);
-          return;
-        }
-      }
-      playTone(220, 180, "sawtooth");
-      alert("❌ ገና በየትኛውም ካርድ BINGO አልሞላም! ተጨማሪ ቁጥሮች ይጠሩ።");
-    }
-
-    function triggerWinnerModal(cardNum, winCells) {
-      stopLiveTimers();
-      playWinSound();
-      const payout = Math.round(currentStake * selectedCards.length * 1.8);
-      currentBal += payout;
-      refreshTopHud();
-
-      const uname = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.username
-        ? `@${tg.initDataUnsafe.user.username}`
-        : "@Player";
-
-      document.getElementById("win-player-label").textContent = uname;
-      document.getElementById("win-amount-label").textContent = `${payout} ETB paid`;
-      document.getElementById("win-detail-label").textContent = `Card #${cardNum} · Call ${calledNumbers.length}`;
-      document.getElementById("win-card-render").innerHTML = createBingoTableHTML(cardNum, winCells);
-      document.getElementById("win-modal").classList.add("show");
-    }
-
-    function closeWinModal() {
-      document.getElementById("win-modal").classList.remove("show");
-      // አሸናፊው ሲታወቅ እና Play Again ሲባል እንደገና 45 ሰከንድ ይቆጥራል
-      begin45SecCountdown();
-    }
-
-    function stopLiveTimers() {
-      isLive = false;
-      if (countdownTimer) {
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-      }
-      if (drawTimer) {
-        clearInterval(drawTimer);
-        drawTimer = null;
-      }
-    }
-
-    function resetRound() {
-      stopLiveTimers();
-      selectedCards = [];
-      cardMatrices = {};
-      markedByCard = {};
-      calledNumbers = [];
-      countdownSec = PRE_GAME_COUNTDOWN_SEC;
-      checkAllStep = 0;
-
-      document.getElementById("check-all-btn").textContent = "Check All (1/5)";
-      document.getElementById("pre-status").textContent = "Waiting...";
-      document.getElementById("live-game-view").style.display = "none";
-      document.getElementById("pre-game-view").style.display = "block";
-      refreshTopHud();
-      updatePreGameUI();
-    }
-
-    function goDeposit() {
-      if (tg && typeof tg.sendData === "function") {
-        tg.sendData(JSON.stringify({ action: "deposit" }));
-      } else {
-        alert("Deposit በቦቱ ውስጥ ይከፈታል።");
-      }
-    }
-
-    function sendOrInfo(actionName) {
-      if (tg && typeof tg.sendData === "function") {
-        tg.sendData(JSON.stringify({ action: actionName }));
-      } else {
-        alert("Selected: " + actionName);
-      }
-    }
-
-    syncSoundUI();
-    refreshTopHud();
-    updatePreGameUI();
-  </script>
-</body>
-</html>
