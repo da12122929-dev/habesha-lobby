@@ -553,7 +553,7 @@
           <div class="thumb poker"><div class="emoji">🃏</div>POKER</div>
           <div class="meta"><span>👤 4</span><span>Poker</span></div>
         </div>
-        <div class="game-card" onclick="showScreen('screen-stakes')">
+        <div class="game-card" onclick="openBingoStakes()">
           <div class="thumb bingo"><div class="emoji">🔴</div>BINGO</div>
           <div class="meta"><span>👤 4</span><span>Bingo</span></div>
         </div>
@@ -604,7 +604,7 @@
   <div id="screen-bingo" class="screen">
     <div class="bingo-green">
       <div class="top-icon-bar">
-        <div class="top-cell" onclick="showScreen('screen-stakes')">
+        <div class="top-cell" onclick="openBingoStakes()">
           <span class="ico">←</span><span class="val">Back</span>
         </div>
         <div class="top-cell">
@@ -805,9 +805,20 @@
     }
 
     function showScreen(id) {
-      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
+      document.querySelectorAll(".screen").forEach(s => {
+        s.classList.remove("active");
+        s.style.display = "none";
+      });
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add("active");
+        target.style.display = "block";
+      }
       refreshTopHud();
+    }
+
+    function openBingoStakes() {
+      showScreen("screen-stakes");
     }
 
     function selectStake(stake) {
