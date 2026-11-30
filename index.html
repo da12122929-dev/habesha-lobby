@@ -230,6 +230,7 @@
       font-size: 18px;
       font-weight: bold;
       color: #dcfce7;
+      cursor: pointer;
     }
     .recent-balls {
       display: flex;
@@ -659,7 +660,7 @@
         <div class="board-75" id="board-75-grid"></div>
 
         <div class="call-stage">
-          <div class="timer-box" id="timer-display">0:30</div>
+          <div class="timer-box" id="timer-display" onclick="callNextBall()" title="Tap to call now">0:45</div>
           <div class="recent-balls" id="recent-balls"></div>
           <div class="main-ball" id="current-ball-box" onclick="callNextBall()" title="Tap to call next number">
             <small id="current-ball-col">-</small>
@@ -705,6 +706,9 @@
 
   <script>
     const MAX_CARDS = 3;
+    const PRE_GAME_COUNTDOWN_SEC = 45;
+    const AUTO_DRAW_INTERVAL_MS = 2200;
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
@@ -720,11 +724,12 @@
     let markedByCard = {};
     let calledNumbers = [];
     let pool75 = [];
-    let countdownSec = 30;
-    let gameLoopTimer = null;
+    let countdownSec = PRE_GAME_COUNTDOWN_SEC;
+    let countdownTimer = null;
+    let drawTimer = null;
     let isLive = false;
     let autoWinEnabled = true;
-    let soundEnabled = true; // On = ቁጥር ሲወጣ ድምጽ ያሰማል፣ Off = ዝም ይላል
+    let soundEnabled = true;
     let checkAllStep = 0;
     let audioCtx = null;
 
@@ -977,7 +982,9 @@
     }
 
     function renderCallStage() {
-      document.getElementById("timer-display").textContent = `0:${String(countdownSec).padStart(2, "0")}`;
+      const timerEl = document.getElementById("timer-display");
+      timerEl.textContent = isLive ? "LIVE" : `0:${String(countdownSec).padStart(2, "0")}`;
+
       const last = calledNumbers[calledNumbers.length - 1];
       if (!last) {
         document.getElementById("current-ball-col").textContent = "-";
@@ -1022,6 +1029,7 @@
     }
 
     function callNextBall() {
+      if (!isLive) return;
       if (!pool75.length) {
         stopLiveTimers();
         return;
@@ -1029,7 +1037,6 @@
       const idx = Math.floor(Math.random() * pool75.length);
       const ball = pool75.splice(idx, 1)[0];
       calledNumbers.push(ball);
-      countdownSec = 30;
       playBallSound(ball);
 
       for (const cNum of selectedCards) {
@@ -1055,38 +1062,65 @@
       }
     }
 
-    function startLiveGame() {
-      if (!selectedCards.length) {
-        alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ)!");
-        return;
+    function launchActualGame() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
       }
-      stopLiveTimers();
       isLive = true;
       pool75 = Array.from({ length: 75 }, (_, i) => i + 1);
       calledNumbers = [];
-      countdownSec = 30;
+      for (const cNum of selectedCards) {
+        markedByCard[cNum] = new Set(["FREE"]);
+      }
+
+      document.getElementById("pre-status").textContent = "Playing";
+      refreshTopHud();
+      render75Board();
+      renderCallStage();
+      renderLiveCards();
+
+      callNextBall();
+      drawTimer = setInterval(() => {
+        if (!isLive) return;
+        callNextBall();
+      }, AUTO_DRAW_INTERVAL_MS);
+    }
+
+    function begin45SecCountdown() {
+      stopLiveTimers();
+      countdownSec = PRE_GAME_COUNTDOWN_SEC;
+      isLive = false;
+      calledNumbers = [];
       for (const cNum of selectedCards) {
         markedByCard[cNum] = new Set(["FREE"]);
       }
 
       document.getElementById("pre-game-view").style.display = "none";
       document.getElementById("live-game-view").style.display = "block";
-      document.getElementById("pre-status").textContent = "Playing";
+      document.getElementById("pre-status").textContent = "45s Wait...";
 
+      refreshTopHud();
       render75Board();
       renderCallStage();
       renderLiveCards();
-      callNextBall();
 
-      gameLoopTimer = setInterval(() => {
-        if (!isLive) return;
+      countdownTimer = setInterval(() => {
         countdownSec -= 1;
         if (countdownSec <= 0) {
-          callNextBall();
+          launchActualGame();
         } else {
           renderCallStage();
         }
       }, 1000);
+    }
+
+    function startLiveGame() {
+      if (!selectedCards.length) {
+        alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ)!");
+        return;
+      }
+      begin45SecCountdown();
     }
 
     function toggleAutoWin() {
@@ -1140,14 +1174,19 @@
 
     function closeWinModal() {
       document.getElementById("win-modal").classList.remove("show");
-      resetRound();
+      // አሸናፊው ሲታወቅ እና Play Again ሲባል እንደገና 45 ሰከንድ ይቆጥራል
+      begin45SecCountdown();
     }
 
     function stopLiveTimers() {
       isLive = false;
-      if (gameLoopTimer) {
-        clearInterval(gameLoopTimer);
-        gameLoopTimer = null;
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      if (drawTimer) {
+        clearInterval(drawTimer);
+        drawTimer = null;
       }
     }
 
@@ -1157,7 +1196,7 @@
       cardMatrices = {};
       markedByCard = {};
       calledNumbers = [];
-      countdownSec = 30;
+      countdownSec = PRE_GAME_COUNTDOWN_SEC;
       checkAllStep = 0;
 
       document.getElementById("check-all-btn").textContent = "Check All (1/5)";
