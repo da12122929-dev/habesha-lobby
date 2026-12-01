@@ -579,24 +579,7 @@
           <strong id="stake-bal">0 ETB</strong>
         </div>
       </div>
-      <div class="stake-list">
-        <div class="stake-btn" onclick="selectStake(10)">
-          <div><h3>Bingo 10</h3><p>Win: 18 ETB</p></div>
-          <span>&gt;</span>
-        </div>
-        <div class="stake-btn" onclick="selectStake(20)">
-          <div><h3>Bingo 20</h3><p>Win: 36 ETB</p></div>
-          <span>&gt;</span>
-        </div>
-        <div class="stake-btn" onclick="selectStake(50)">
-          <div><h3>Bingo 50</h3><p>Win: 90 ETB</p></div>
-          <span>&gt;</span>
-        </div>
-        <div class="stake-btn" onclick="selectStake(100)">
-          <div><h3>Bingo 100</h3><p>Win: 180 ETB</p></div>
-          <span>&gt;</span>
-        </div>
-      </div>
+      <div class="stake-list" id="stake-list-box"></div>
     </div>
   </div>
 
@@ -614,7 +597,7 @@
           <span class="ico">🪙</span><span class="val" id="top-stake">10</span>
         </div>
         <div class="top-cell">
-          <span class="ico">🏆</span><span class="val" id="top-win">18 ETB</span>
+          <span class="ico">🏆</span><span class="val" id="top-win">0 ETB</span>
         </div>
         <div class="top-cell">
           <span class="ico">✓</span><span class="val" id="top-count">0/75</span>
@@ -699,7 +682,7 @@
     <div class="win-card-box">
       <div style="font-size:28px;">🏆</div>
       <h2 id="win-player-label">@Player</h2>
-      <div class="amt" id="win-amount-label">18 ETB paid</div>
+      <div class="amt" id="win-amount-label">0 ETB paid</div>
       <small id="win-detail-label">1 winning card · Call 12</small>
       <div class="win-inner-card" id="win-card-render"></div>
       <button class="play-again-btn" onclick="closeWinModal()">Play Again</button>
@@ -710,6 +693,7 @@
     const MAX_CARDS = 3;
     const PICK_COUNTDOWN_SEC = 45;
     const AUTO_DRAW_INTERVAL_MS = 2200;
+    const PAYOUT_SHARE = 0.8;
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
@@ -721,6 +705,15 @@
     const initialBal = parseFloat(params.get("bal") || "0");
     let currentBal = isNaN(initialBal) ? 0 : initialBal;
     let currentStake = 10;
+
+    // Active player counts per stake tier (configurable via URL ?p10=25&p20=30&p50=12&p100=8)
+    const playersByStake = {
+      10: Math.max(1, parseInt(params.get("p10") || "25", 10) || 25),
+      20: Math.max(1, parseInt(params.get("p20") || "30", 10) || 30),
+      50: Math.max(1, parseInt(params.get("p50") || "12", 10) || 12),
+      100: Math.max(1, parseInt(params.get("p100") || "8", 10) || 8)
+    };
+
     let selectedCards = [];
     let cardMatrices = {};
     let markedByCard = {};
@@ -735,6 +728,29 @@
     let soundEnabled = true;
     let checkAllStep = 0;
     let audioCtx = null;
+
+    function computeWinForStake(stake, extraPlayerCards = 0) {
+      const totalEntries = (playersByStake[stake] || 1) + extraPlayerCards;
+      return Math.round(totalEntries * stake * PAYOUT_SHARE);
+    }
+
+    function renderStakeButtons() {
+      const box = document.getElementById("stake-list-box");
+      const stakes = [10, 20, 50, 100];
+      box.innerHTML = stakes.map(st => {
+        const pCount = playersByStake[st] || 0;
+        const winAmt = computeWinForStake(st, 0);
+        return `
+          <div class="stake-btn" onclick="selectStake(${st})">
+            <div>
+              <h3>Bingo ${st}</h3>
+              <p>Win: ${winAmt} ETB · 👤 ${pCount}</p>
+            </div>
+            <span>&gt;</span>
+          </div>
+        `;
+      }).join("");
+    }
 
     function getColLetter(num) {
       if (num <= 15) return "B";
@@ -820,14 +836,14 @@
     }
 
     function refreshTopHud() {
-      const cardCount = Math.max(1, selectedCards.length);
-      const winAmt = Math.round(currentStake * cardCount * 1.8);
+      const winAmt = computeWinForStake(currentStake, selectedCards.length);
       document.getElementById("lobby-bal").textContent = `${Math.round(currentBal)} ETB`;
       document.getElementById("stake-bal").textContent = `${Math.round(currentBal)} ETB`;
       document.getElementById("top-bal").textContent = `${Math.round(currentBal)}`;
-      document.getElementById("top-stake").textContent = `${currentStake * cardCount}`;
+      document.getElementById("top-stake").textContent = `${currentStake}`;
       document.getElementById("top-win").textContent = `${winAmt} ETB`;
       document.getElementById("top-count").textContent = `${calledNumbers.length}/75`;
+      renderStakeButtons();
     }
 
     function showScreen(id) {
@@ -1199,7 +1215,7 @@
 
     function triggerWinnerModal(cardNum, winCells) {
       stopAllTimers();
-      const payout = Math.round(currentStake * selectedCards.length * 1.8);
+      const payout = computeWinForStake(currentStake, selectedCards.length);
       currentBal += payout;
       refreshTopHud();
 
