@@ -736,6 +736,7 @@
     let autoWinEnabled = true;
     let soundEnabled = true;
     let checkAllStep = 0;
+    let audioCtx = null;
 
     function getColLetter(num) {
       if (num <= 15) return "B";
@@ -760,24 +761,58 @@
       return o === 0 ? tens[t] : `${tens[t]} ${ones[o]}`;
     }
 
-    function speakCalledNumber(ball) {
+    function playFallbackChime(ball) {
       if (!soundEnabled) return;
       try {
-        if (!("speechSynthesis" in window)) return;
-        window.speechSynthesis.cancel();
-        const amharicNum = numberToAmharic(ball);
-        const utter = new SpeechSynthesisUtterance(amharicNum);
-        utter.lang = "am-ET";
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const amVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith("am"));
-        if (amVoice) {
-          utter.voice = amVoice;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
         }
-        utter.rate = 0.92;
-        utter.pitch = 1.0;
-        utter.volume = 1.0;
-        window.speechSynthesis.speak(utter);
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520 + (ball % 20) * 12, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.18);
       } catch (e) {}
+    }
+
+    function speakCalledNumber(ball) {
+      if (!soundEnabled) return;
+      let spoke = false;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const amharicNum = numberToAmharic(ball);
+          const utter = new SpeechSynthesisUtterance(amharicNum);
+          utter.lang = "am-ET";
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const amVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith("am"));
+          if (amVoice) {
+            utter.voice = amVoice;
+          }
+          utter.rate = 0.92;
+          utter.pitch = 1.0;
+          utter.volume = 1.0;
+          utter.onstart = () => { spoke = true; };
+          window.speechSynthesis.speak(utter);
+          setTimeout(() => {
+            if (!spoke && soundEnabled) {
+              playFallbackChime(ball);
+            }
+          }, 260);
+          return;
+        }
+      } catch (e) {}
+      playFallbackChime(ball);
     }
 
     function syncSoundUI() {
@@ -791,6 +826,9 @@
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
       syncSoundUI();
+      if (soundEnabled) {
+        speakCalledNumber(25);
+      }
     }
 
     function refreshTopHud() {
@@ -1033,6 +1071,10 @@
       if ([0,1,2,3,4].every(i => hit(i, 4 - i))) {
         return new Set([0,1,2,3,4].map(i => `${i},${4 - i}`));
       }
+      const corners = [[0,0],[0,4],[4,0],[4,4]];
+      if (corners.every(([r, c]) => hit(r, c))) {
+        return new Set(corners.map(([r, c]) => `${r},${c}`));
+      }
       return null;
     }
 
@@ -1147,7 +1189,7 @@
       const summary = selectedCards.map(cNum => {
         const winCells = getWinningLineCells(cNum);
         const marked = markedByCard[cNum] || new Set(["FREE"]);
-        return `Card #${cNum}: ${marked.size - 1} marked${winCells ? " · READY!" : ""}`;
+        return `Card #${cNum}: ${marked.size - 1} marked${winCells ? " · WINNER!" : ""}`;
       }).join("\n");
       alert(summary || "ካርድ የለም");
     }
