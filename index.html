@@ -212,6 +212,10 @@
       color: #042812;
       border-color: #6ee7b7;
     }
+    .card-num-btn.locked {
+      opacity: 0.75;
+      cursor: not-allowed;
+    }
 
     /* 1-75 Called Board */
     .board-75 {
@@ -317,34 +321,34 @@
       color: #fca5a5;
     }
 
-    /* Bingo Cards Display */
+    /* Bingo Cards Display: Always 2-column narrow slot even when 1 card is held */
     .cards-showcase {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 10px;
     }
     .single-card-panel {
       background: #07391b;
       border: 1px solid #17783d;
-      border-radius: 12px;
-      padding: 6px;
+      border-radius: 10px;
+      padding: 5px;
     }
     .bingo-head-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 2px;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .b-letter {
-      width: 20px;
-      height: 20px;
+      width: 17px;
+      height: 17px;
       margin: 0 auto;
       border-radius: 50%;
       background: #10b981;
       color: #052e16;
       font-weight: 900;
-      font-size: 11px;
+      font-size: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -352,15 +356,15 @@
     .bingo-table {
       width: 100%;
       border-collapse: separate;
-      border-spacing: 2px;
+      border-spacing: 1.5px;
       text-align: center;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: bold;
     }
     .bingo-table td {
       background: #0b4f26;
-      border-radius: 4px;
-      padding: 4px 1px;
+      border-radius: 3px;
+      padding: 3px 1px;
       color: #ecfdf5;
     }
     .bingo-table td.marked {
@@ -369,8 +373,8 @@
     }
     .card-caption {
       text-align: center;
-      margin-top: 5px;
-      font-size: 11px;
+      margin-top: 4px;
+      font-size: 10px;
       font-weight: bold;
       color: #4ade80;
     }
@@ -409,6 +413,10 @@
       font-weight: 800;
       font-size: 14px;
       cursor: pointer;
+    }
+    .btn-teal:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     .btn-start {
       background: #063d1c;
@@ -618,7 +626,7 @@
         </div>
       </div>
 
-      <!-- PRE-GAME VIEW (1-150 CARD PICKER; 45s STARTS WHEN A PLAYER PICKS A CARD AND PRESSES START!) -->
+      <!-- PRE-GAME VIEW -->
       <div id="pre-game-view">
         <div class="missed-note" id="missed-round-banner">
           ⚠️ በ45 ሰከንድ ውስጥ ካርድ ስላልያዙ ይህ ዙር አምልጦታል። ለሚቀጥለው ዙር ካርድ ይምረጡና START ይበሉ።
@@ -645,8 +653,8 @@
                 🔀 RANDOM PICK (MAX 3)
               </div>
               <div class="pick-2">
-                <button class="btn-teal" onclick="pickRandomCards(1)">x1</button>
-                <button class="btn-teal" onclick="pickRandomCards(2)">x2</button>
+                <button class="btn-teal" id="rand-x1-btn" onclick="pickRandomCards(1)">x1</button>
+                <button class="btn-teal" id="rand-x2-btn" onclick="pickRandomCards(2)">x2</button>
               </div>
             </div>
             <button class="btn-start" id="start-game-btn" onclick="triggerStartCountdown()">▶ START!</button>
@@ -719,6 +727,7 @@
     let pool75 = [];
     let pickCountdownSec = PICK_COUNTDOWN_SEC;
     let countdownActive = false;
+    let cardsLocked = false;
     let pickCountdownTimer = null;
     let drawTimer = null;
     let isLive = false;
@@ -874,11 +883,14 @@
       grid.innerHTML = "";
       for (let i = 1; i <= 150; i++) {
         const btn = document.createElement("div");
-        btn.className = "card-num-btn" + (selectedCards.includes(i) ? " picked" : "");
+        const isPicked = selectedCards.includes(i);
+        btn.className = "card-num-btn" + (isPicked ? " picked" : "") + (cardsLocked ? " locked" : "");
         btn.textContent = i;
         btn.onclick = () => toggleCardSelection(i);
         grid.appendChild(btn);
       }
+      document.getElementById("rand-x1-btn").disabled = cardsLocked;
+      document.getElementById("rand-x2-btn").disabled = cardsLocked;
     }
 
     function addSingleCardIfAllowed(num) {
@@ -891,7 +903,7 @@
     }
 
     function toggleCardSelection(num) {
-      if (isLive) return;
+      if (isLive || cardsLocked) return;
       if (selectedCards.includes(num)) {
         selectedCards = selectedCards.filter(c => c !== num);
       } else {
@@ -908,7 +920,7 @@
     }
 
     function pickRandomCards(count) {
-      if (isLive) return;
+      if (isLive || cardsLocked) return;
       const availableSlots = MAX_CARDS - selectedCards.length;
       if (availableSlots <= 0) {
         alert("ቀድሞ 3 ካርዶች መርጠዋል!");
@@ -977,7 +989,7 @@
 
       summary.textContent = `ካርዶች (${selectedCards.length}/${MAX_CARDS}): ` + selectedCards.map(c => `#${c}`).join(", ");
       startBtn.classList.add("ready");
-      statusEl.textContent = countdownActive ? "45s Counting..." : "Ready - Press START!";
+      statusEl.textContent = cardsLocked ? "Locked (45s)" : "Ready - Press START!";
       const lastCard = selectedCards[selectedCards.length - 1];
       box.innerHTML = createBingoTableHTML(lastCard);
     }
@@ -1110,9 +1122,10 @@
         alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ) — ቆጠራው የሚጀምረው ካርድ ተይዞ START ሲባል ነው!");
         return;
       }
-      if (countdownActive) return;
+      if (countdownActive || cardsLocked) return;
 
       stopAllTimers();
+      cardsLocked = true;
       countdownActive = true;
       pickCountdownSec = PICK_COUNTDOWN_SEC;
       document.getElementById("missed-round-banner").classList.remove("show");
@@ -1137,6 +1150,7 @@
       stopAllTimers();
       isLive = false;
       countdownActive = false;
+      cardsLocked = false;
       pickCountdownSec = PICK_COUNTDOWN_SEC;
       selectedCards = [];
       cardMatrices = {};
