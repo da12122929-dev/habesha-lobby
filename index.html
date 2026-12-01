@@ -663,7 +663,7 @@
         <div class="board-75" id="board-75-grid"></div>
 
         <div class="call-stage">
-          <div class="timer-box" id="timer-display">0:45</div>
+          <div class="timer-box" id="timer-display">0:10</div>
           <div class="recent-balls" id="recent-balls"></div>
           <div class="main-ball" id="current-ball-box">
             <small id="current-ball-col">-</small>
@@ -711,7 +711,7 @@
 
   <script>
     const MAX_CARDS = 3;
-    const PRE_GAME_COUNTDOWN_SEC = 45;
+    const PRE_GAME_COUNTDOWN_SEC = 10;
     const AUTO_DRAW_INTERVAL_MS = 2200;
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -761,7 +761,7 @@
       return o === 0 ? tens[t] : `${tens[t]} ${ones[o]}`;
     }
 
-    function playFallbackChime(ball) {
+    function playCallTone(ball) {
       if (!soundEnabled) return;
       try {
         if (!audioCtx) {
@@ -774,45 +774,35 @@
         }
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(520 + (ball % 20) * 12, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(540 + (ball % 15) * 14, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.18);
+        osc.stop(audioCtx.currentTime + 0.16);
       } catch (e) {}
     }
 
     function speakCalledNumber(ball) {
       if (!soundEnabled) return;
-      let spoke = false;
+      playCallTone(ball);
       try {
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
-          const amharicNum = numberToAmharic(ball);
-          const utter = new SpeechSynthesisUtterance(amharicNum);
+          const utter = new SpeechSynthesisUtterance(numberToAmharic(ball));
           utter.lang = "am-ET";
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
           const amVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith("am"));
           if (amVoice) {
             utter.voice = amVoice;
           }
-          utter.rate = 0.92;
-          utter.pitch = 1.0;
+          utter.rate = 0.95;
           utter.volume = 1.0;
-          utter.onstart = () => { spoke = true; };
           window.speechSynthesis.speak(utter);
-          setTimeout(() => {
-            if (!spoke && soundEnabled) {
-              playFallbackChime(ball);
-            }
-          }, 260);
-          return;
         }
       } catch (e) {}
-      playFallbackChime(ball);
     }
 
     function syncSoundUI() {
@@ -827,7 +817,7 @@
       }
       syncSoundUI();
       if (soundEnabled) {
-        speakCalledNumber(25);
+        playCallTone(25);
       }
     }
 
@@ -1081,7 +1071,7 @@
     function callNextBall() {
       if (!isLive) return;
       if (!pool75.length) {
-        stopLiveTimers();
+        resetRound();
         return;
       }
       const idx = Math.floor(Math.random() * pool75.length);
@@ -1138,7 +1128,7 @@
       }, AUTO_DRAW_INTERVAL_MS);
     }
 
-    function begin45SecCountdown() {
+    function beginCountdown() {
       stopLiveTimers();
       countdownSec = PRE_GAME_COUNTDOWN_SEC;
       isLive = false;
@@ -1150,7 +1140,7 @@
 
       document.getElementById("pre-game-view").style.display = "none";
       document.getElementById("live-game-view").style.display = "block";
-      document.getElementById("pre-status").textContent = "45s Wait...";
+      document.getElementById("pre-status").textContent = "10s Wait...";
 
       refreshTopHud();
       render75Board();
@@ -1172,7 +1162,7 @@
         alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ)!");
         return;
       }
-      begin45SecCountdown();
+      beginCountdown();
     }
 
     function toggleAutoWin() {
@@ -1224,7 +1214,7 @@
 
     function closeWinModal() {
       document.getElementById("win-modal").classList.remove("show");
-      begin45SecCountdown();
+      resetRound();
     }
 
     function stopLiveTimers() {
