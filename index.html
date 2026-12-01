@@ -152,6 +152,7 @@
       margin-bottom: 10px;
       font-size: 12px;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .badge-dark {
       background: #042812;
@@ -169,6 +170,21 @@
       color: #052e16;
       white-space: nowrap;
     }
+    .badge-timer.idle {
+      background: #14532d;
+      color: #a7f3d0;
+    }
+    .missed-note {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .missed-note.show { display: block; }
 
     /* 1-150 Card Selector Grid */
     .cards-150 {
@@ -221,7 +237,7 @@
       color: #052e16;
     }
 
-    /* Call Ball & Timer Row */
+    /* Call Ball Row */
     .call-stage {
       display: flex;
       align-items: center;
@@ -602,12 +618,16 @@
         </div>
       </div>
 
-      <!-- PRE-GAME VIEW (1-150 CARD PICKER WITH 10s COUNTDOWN) -->
+      <!-- PRE-GAME VIEW (1-150 CARD PICKER; 45s STARTS WHEN A PLAYER PICKS A CARD AND PRESSES START!) -->
       <div id="pre-game-view">
+        <div class="missed-note" id="missed-round-banner">
+          ⚠️ በ45 ሰከንድ ውስጥ ካርድ ስላልያዙ ይህ ዙር አምልጦታል። ለሚቀጥለው ዙር ካርድ ይምረጡና START ይበሉ።
+        </div>
+
         <div class="banner-strip">
           <span id="picked-summary">ካርዶች (0/3): የለም</span>
-          <span class="badge-timer" id="pre-timer-badge">0:10</span>
-          <span class="badge-dark" id="pre-status">Picking...</span>
+          <span class="badge-timer idle" id="pre-timer-badge">0:45</span>
+          <span class="badge-dark" id="pre-status">Waiting for card...</span>
         </div>
 
         <div class="cards-150" id="cards-150-grid"></div>
@@ -615,7 +635,7 @@
         <div class="pre-bottom">
           <div class="preview-slot" id="pre-preview-box">
             <div style="font-size:12px; color:#a7f3d0; text-align:center; margin-top:55px;">
-              Select 1 to 3 cards to preview
+              Pick 1 to 3 cards and press START!
             </div>
           </div>
 
@@ -629,7 +649,7 @@
                 <button class="btn-teal" onclick="pickRandomCards(2)">x2</button>
               </div>
             </div>
-            <button class="btn-start" id="start-game-btn" onclick="launchActualGame()">▶ START!</button>
+            <button class="btn-start" id="start-game-btn" onclick="triggerStartCountdown()">▶ START!</button>
           </div>
         </div>
       </div>
@@ -679,7 +699,7 @@
 
   <script>
     const MAX_CARDS = 3;
-    const PICK_COUNTDOWN_SEC = 10;
+    const PICK_COUNTDOWN_SEC = 45;
     const AUTO_DRAW_INTERVAL_MS = 2200;
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -698,6 +718,7 @@
     let calledNumbers = [];
     let pool75 = [];
     let pickCountdownSec = PICK_COUNTDOWN_SEC;
+    let countdownActive = false;
     let pickCountdownTimer = null;
     let drawTimer = null;
     let isLive = false;
@@ -821,7 +842,7 @@
     function selectStake(stake) {
       currentStake = stake;
       showScreen("screen-bingo");
-      enterCardPickerWithCountdown();
+      enterIdleCardPicker(false);
     }
 
     function buildMatrix(cardNum) {
@@ -879,6 +900,9 @@
           return;
         }
       }
+      if (selectedCards.length > 0) {
+        document.getElementById("missed-round-banner").classList.remove("show");
+      }
       refreshTopHud();
       updatePreGameUI();
     }
@@ -900,6 +924,9 @@
           addSingleCardIfAllowed(r);
           added += 1;
         }
+      }
+      if (selectedCards.length > 0) {
+        document.getElementById("missed-round-banner").classList.remove("show");
       }
       refreshTopHud();
       updatePreGameUI();
@@ -927,7 +954,9 @@
     }
 
     function updatePickerTimerBadge() {
-      document.getElementById("pre-timer-badge").textContent = `0:${String(pickCountdownSec).padStart(2, "0")}`;
+      const badge = document.getElementById("pre-timer-badge");
+      badge.textContent = `0:${String(pickCountdownSec).padStart(2, "0")}`;
+      badge.classList.toggle("idle", !countdownActive);
     }
 
     function updatePreGameUI() {
@@ -935,17 +964,20 @@
       updatePickerTimerBadge();
       const summary = document.getElementById("picked-summary");
       const startBtn = document.getElementById("start-game-btn");
+      const statusEl = document.getElementById("pre-status");
       const box = document.getElementById("pre-preview-box");
 
       if (!selectedCards.length) {
         summary.textContent = `ካርዶች (0/${MAX_CARDS}): የለም`;
         startBtn.classList.remove("ready");
-        box.innerHTML = `<div style="font-size:12px; color:#a7f3d0; text-align:center; margin-top:55px;">Select 1 to 3 cards to preview</div>`;
+        statusEl.textContent = "Waiting for card...";
+        box.innerHTML = `<div style="font-size:12px; color:#a7f3d0; text-align:center; margin-top:55px;">Pick 1 to 3 cards and press START!</div>`;
         return;
       }
 
       summary.textContent = `ካርዶች (${selectedCards.length}/${MAX_CARDS}): ` + selectedCards.map(c => `#${c}`).join(", ");
       startBtn.classList.add("ready");
+      statusEl.textContent = countdownActive ? "45s Counting..." : "Ready - Press START!";
       const lastCard = selectedCards[selectedCards.length - 1];
       box.innerHTML = createBingoTableHTML(lastCard);
     }
@@ -1012,7 +1044,7 @@
     function callNextBall() {
       if (!isLive) return;
       if (!pool75.length) {
-        enterCardPickerWithCountdown();
+        enterIdleCardPicker(false);
         return;
       }
       const idx = Math.floor(Math.random() * pool75.length);
@@ -1045,7 +1077,7 @@
 
     function launchActualGame() {
       if (!selectedCards.length) {
-        alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ)!");
+        enterIdleCardPicker(true);
         return;
       }
       stopAllTimers();
@@ -1056,6 +1088,7 @@
         markedByCard[cNum] = new Set(["FREE"]);
       }
 
+      document.getElementById("missed-round-banner").classList.remove("show");
       document.getElementById("pre-game-view").style.display = "none";
       document.getElementById("live-game-view").style.display = "block";
       document.getElementById("pre-status").textContent = "Playing";
@@ -1072,22 +1105,27 @@
       }, AUTO_DRAW_INTERVAL_MS);
     }
 
-    function startPickerCountdownInterval() {
-      if (pickCountdownTimer) {
-        clearInterval(pickCountdownTimer);
-        pickCountdownTimer = null;
+    function triggerStartCountdown() {
+      if (!selectedCards.length) {
+        alert("መጀመሪያ 1፣ 2 ወይም 3 ካርዶች ይምረጡ (ወይም x1 / x2 ይጫኑ) — ቆጠራው የሚጀምረው ካርድ ተይዞ START ሲባል ነው!");
+        return;
       }
+      if (countdownActive) return;
+
+      stopAllTimers();
+      countdownActive = true;
       pickCountdownSec = PICK_COUNTDOWN_SEC;
-      updatePickerTimerBadge();
+      document.getElementById("missed-round-banner").classList.remove("show");
+      updatePreGameUI();
 
       pickCountdownTimer = setInterval(() => {
         pickCountdownSec -= 1;
         if (pickCountdownSec <= 0) {
+          countdownActive = false;
           if (selectedCards.length > 0) {
             launchActualGame();
           } else {
-            pickCountdownSec = PICK_COUNTDOWN_SEC;
-            updatePickerTimerBadge();
+            enterIdleCardPicker(true);
           }
         } else {
           updatePickerTimerBadge();
@@ -1095,23 +1133,24 @@
       }, 1000);
     }
 
-    function enterCardPickerWithCountdown() {
+    function enterIdleCardPicker(missedPreviousRound = false) {
       stopAllTimers();
       isLive = false;
+      countdownActive = false;
+      pickCountdownSec = PICK_COUNTDOWN_SEC;
       selectedCards = [];
       cardMatrices = {};
       markedByCard = {};
       calledNumbers = [];
       checkAllStep = 0;
 
+      document.getElementById("missed-round-banner").classList.toggle("show", Boolean(missedPreviousRound));
       document.getElementById("check-all-btn").textContent = "Check All (1/5)";
-      document.getElementById("pre-status").textContent = "Picking...";
       document.getElementById("live-game-view").style.display = "none";
       document.getElementById("pre-game-view").style.display = "block";
 
       refreshTopHud();
       updatePreGameUI();
-      startPickerCountdownInterval();
     }
 
     function toggleAutoWin() {
@@ -1163,11 +1202,12 @@
 
     function closeWinModal() {
       document.getElementById("win-modal").classList.remove("show");
-      enterCardPickerWithCountdown();
+      enterIdleCardPicker(false);
     }
 
     function stopAllTimers() {
       isLive = false;
+      countdownActive = false;
       if ("speechSynthesis" in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
@@ -1182,7 +1222,7 @@
     }
 
     function resetRound() {
-      enterCardPickerWithCountdown();
+      enterIdleCardPicker(false);
     }
 
     function goDeposit() {
